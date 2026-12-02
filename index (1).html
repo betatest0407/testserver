@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PlateSurvey — 음식 사진 블라인드 평가 실험</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+  <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #FAF9F6;
+      --surface: #FFFFFF;
+      --surface-soft: #F3F1EC;
+      --text: #1C1B18;
+      --text-muted: #625F57;
+      --border: #E5E1D8;
+      --accent: #C84B31;
+      --accent-soft: #FDF1EE;
+      --indigo: #2563EB;
+      --indigo-soft: #EFF6FF;
+      --emerald: #059669;
+      --emerald-soft: #ECFDF5;
+      --radius: 14px;
+      --shadow: 0 4px 20px rgba(28, 27, 24, 0.05);
+      --font-sans: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(250, 249, 246, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.1rem;
+      letter-spacing: -0.02em;
+    }
+    .brand-dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, var(--indigo), #4F46E5);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-size: 0.85rem;
+      font-weight: 800;
+    }
+    .brand span.sub {
+      font-weight: 500;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-left: 2px;
+    }
+
+    .mode-switch {
+      display: flex;
+      gap: 4px;
+      background: var(--surface-soft);
+      padding: 4px;
+      border-radius: 10px;
+    }
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .mode-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+    }
+
+    main {
+      flex: 1;
+      width: 100%;
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 24px 20px 56px;
+    }
+    .view { display: none; animation: fadeIn 0.22s ease; }
+    .view.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+    }
+    .narrow { max-width: 720px; margin: 0 auto; }
+
+    .eyebrow {
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--indigo);
+      margin-bottom: 6px;
+    }
+    h1 { font-size: clamp(1.55rem, 3vw, 2.1rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1.28; }
+    h2 { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 8px; }
+    h3 { font-size: 1rem; font-weight: 700; margin-bottom: 8px; }
+    .muted { color: var(--text-muted); font-size: 0.9rem; }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+    .badge-indigo { background: var(--indigo-soft); color: var(--indigo); }
+    .badge-accent { background: var(--accent-soft); color: var(--accent); }
+    .badge-emerald { background: var(--emerald-soft); color: var(--emerald); }
+    .badge-gray { background: var(--surface-soft); color: var(--text-muted); }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 11px 18px;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover:not(:disabled) { filter: brightness(0.92); }
+    .btn-indigo { background: var(--indigo); color: #fff; }
+    .btn-indigo:hover:not(:disabled) { filter: brightness(0.92); }
+    .btn-outline { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+    .btn-outline:hover:not(:disabled) { background: var(--surface-soft); }
+    .btn-sm { padding: 7px 12px; font-size: 0.82rem; border-radius: 8px; }
+
+    /* Form & Likert Scale */
+    .field { margin-bottom: 16px; }
+    .field label { display: block; font-size: 0.86rem; font-weight: 700; margin-bottom: 6px; }
+    input[type="text"], select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      font-family: inherit;
+      font-size: 0.92rem;
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    .likert-row {
+      padding: 14px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .likert-row:last-child { border-bottom: none; }
+    .likert-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 8px;
+      gap: 8px;
+    }
+    .likert-q { font-weight: 700; font-size: 0.95rem; }
+    .likert-anchors { font-size: 0.74rem; color: var(--text-muted); }
+
+    .likert-btns {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+    }
+    .lbtn {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 0.95rem;
+      font-weight: 700;
+      padding: 10px 0;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .lbtn:hover { border-color: var(--accent); background: var(--accent-soft); }
+    .lbtn.selected {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+      transform: translateY(-1px);
+      box-shadow: 0 3px 10px rgba(200, 75, 49, 0.25);
+    }
+
+    /* Stimulus Frame (Neutral controlled background) */
+    .progress-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .progress-track {
+      flex: 1;
+      height: 8px;
+      background: var(--surface-soft);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--indigo);
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+    .stim-stage {
+      background: #222220;
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 16px;
+    }
+    .stim-stage img {
+      max-width: 100%;
+      max-height: 360px;
+      border-radius: 6px;
+      display: block;
+      object-fit: contain;
+    }
+
+    /* Stats & Tables */
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .stat-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .stat-label { font-size: 0.76rem; font-weight: 600; color: var(--text-muted); }
+    .stat-val { font-family: var(--font-mono); font-size: 1.45rem; font-weight: 800; margin-top: 2px; }
+
+    .stim-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .stim-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .stim-thumb {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      border-radius: 8px;
+      background: #1C1B18;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { font-size: 0.74rem; font-weight: 700; color: var(--text-muted); background: var(--surface-soft); }
+    td.mono { font-family: var(--font-mono); }
+
+    footer {
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      padding: 18px 20px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    @media (max-width: 760px) {
+      .stat-grid { grid-template-columns: repeat(2, 1fr); }
+      .stim-grid { grid-template-columns: 1fr; }
+      .brand span.sub { display: none; }
+      .card { padding: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav-inner">
+      <div class="brand">
+        <div class="brand-dot">S</div>
+        <div>PlateSurvey <span class="sub">음식 사진 블라인드 평가 실험</span></div>
+      </div>
+      <div class="mode-switch">
+        <button id="btnModeParticipant" class="mode-btn active" onclick="switchTopMode('participant')">참가자 실험</button>
+        <button id="btnModeResearcher" class="mode-btn" onclick="switchTopMode('researcher')">연구자 대시보드</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ==================== 1. PARTICIPANT WELCOME ==================== -->
+    <section id="view-welcome" class="view active narrow">
+      <div class="card">
+        <span class="badge badge-indigo">소규모 예비실험 · 블라인드 무작위 평가</span>
+        <h1 style="margin-top:10px;">음식 사진 인상 평가에<br/>참여해 주셔서 감사합니다</h1>
+        <p class="muted" style="margin-top:10px;">
+          잠시 후 총 <strong id="welcomeTotalCount">9</strong>장의 음식 사진이 <strong>무작위 순서</strong>로 제시됩니다.
+          각 사진을 보고 떠오르는 첫인상을 1점(매우 낮음)부터 7점(매우 높음)까지 선택해 주세요. 정답은 없으며 약 1분 정도 소요됩니다.
+        </p>
+
+        <div style="margin-top:20px; padding-top:18px; border-top:1px solid var(--border);">
+          <div class="eyebrow">평가 전 기본 맥락 기록 (통제 변수)</div>
+
+          <div class="field">
+            <label for="partId">참가자 익명 코드 (자동 생성 · 수정 가능)</label>
+            <input type="text" id="partId" />
+          </div>
+
+          <div class="field">
+            <label>현재 배고픔 정도는 어느 정도인가요?</label>
+            <div class="likert-anchors" style="display:flex; justify-content:space-between; margin-bottom:6px;">
+              <span>1 · 전혀 배고프지 않음</span>
+              <span>7 · 매우 배고픔</span>
+            </div>
+            <div class="likert-btns" id="hungerBtns"></div>
+          </div>
+
+          <div class="field">
+            <label for="partPref">평소 음식 사진에 대한 관심 / 식습관 맥락 (선택)</label>
+            <select id="partPref">
+              <option value="일반">특별한 제한 없음 (일반)</option>
+              <option value="한식선호">한식·매운 음식 선호</option>
+              <option value="가벼운식사">샐러드·가벼운 식사 선호</option>
+              <option value="식단관리">식단 관리 중</option>
+            </select>
+          </div>
+        </div>
+
+        <button class="btn btn-primary" style="width:100%; margin-top:8px;" onclick="startExperiment()">블라인드 평가 시작하기 →</button>
+      </div>
+    </section>
+
+    <!-- ==================== 2. BLIND TRIAL ==================== -->
+    <section id="view-trial" class="view narrow">
+      <div class="card">
+        <div class="progress-wrap">
+          <strong style="font-size:0.88rem; font-family:var(--font-mono);" id="trialCounter">1 / 9</strong>
+          <div class="progress-track"><div class="progress-fill" id="trialProgress"></div></div>
+          <span class="badge badge-gray">블라인드 제시</span>
+        </div>
+
+        <div class="stim-stage">
+          <img id="trialImage" alt="평가 대상 음식 사진" />
+        </div>
+
+        <div id="likertContainer"></div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:16px;">
+          <span class="muted" id="trialHint" style="font-size:0.8rem;">4개 항목을 모두 선택하면 다음으로 넘어갑니다.</span>
+          <button id="btnNextTrial" class="btn btn-indigo" disabled onclick="submitTrial()">다음 사진 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. COMPLETE & DEBRIEF ==================== -->
+    <section id="view-complete" class="view narrow">
+      <div class="card">
+        <span class="badge badge-emerald">응답 저장 완료</span>
+        <h1 style="margin-top:10px;">평가에 참여해 주셔서 감사합니다!</h1>
+        <p class="muted" style="margin-top:8px;">
+          방금 보신 사진들은 사실 <strong>3가지 조도 조건(300 / 600 / 900 lx)</strong>이 섞여 블라인드로 제시되었습니다.
+          아래는 방금 입력하신 응답을 조도별로 요약한 결과입니다.
+        </p>
+
+        <div class="stat-grid" style="grid-template-columns:repeat(3,1fr); margin-top:18px;">
+          <div class="stat-card">
+            <div class="stat-label">300 lx 평균 식욕</div>
+            <div class="stat-val" id="debrief300" style="color:var(--text);">-</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">600 lx 평균 식욕</div>
+            <div class="stat-val" id="debrief600" style="color:var(--accent);">-</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">900 lx 평균 식욕</div>
+            <div class="stat-val" id="debrief900" style="color:var(--indigo);">-</div>
+          </div>
+        </div>
+
+        <div style="height:210px; margin-bottom:18px;">
+          <canvas id="debriefChart"></canvas>
+        </div>
+
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="resetForNextParticipant()">새 참가자 평가 시작</button>
+          <button class="btn btn-outline" onclick="exportSingleSessionCSV()">내 응답 CSV 저장</button>
+          <button class="btn btn-outline" onclick="switchTopMode('researcher')">연구자 대시보드 보기 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. RESEARCHER DASHBOARD ==================== -->
+    <section id="view-researcher" class="view">
+      <div class="card" style="margin-bottom:18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+        <div>
+          <span class="badge badge-indigo">Researcher Console · PlateLab 연동 지원</span>
+          <h2 style="margin:6px 0 2px;">예비실험 데이터 & 자극 사진 관리</h2>
+          <p class="muted">수집된 참가자 응답은 브라우저(localStorage)에 자동 누적되며, PlateLab 회귀 분석용 CSV로 바로 내보낼 수 있습니다.</p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-indigo btn-sm" onclick="exportPlateLabSummaryCSV()">PlateLab 연동용 요약 CSV</button>
+          <button class="btn btn-primary btn-sm" onclick="exportAllRawCSV()">전체 원시 응답 CSV</button>
+          <button class="btn btn-outline btn-sm" onclick="clearAllResponses()">응답 초기화</button>
+        </div>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-label">누적 참가자 수 (N)</div>
+          <div class="stat-val" id="dashN" style="color:var(--indigo);">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">누적 평가 시행 수</div>
+          <div class="stat-val" id="dashTrials">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">전체 평균 식욕 (1~7)</div>
+          <div class="stat-val" id="dashMeanAppetite" style="color:var(--accent);">-</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">평균 응답 시간</div>
+          <div class="stat-val" id="dashMeanRT">-</div>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-bottom:18px;">
+        <div class="card">
+          <h3>조도별 4개 항목 평균 점수 (300 / 600 / 900 lx)</h3>
+          <div style="height:240px;"><canvas id="dashLuxChart"></canvas></div>
+        </div>
+        <div class="card" style="overflow-x:auto;">
+          <h3>자극별 요약 (PlateLab 회귀 모형 입력용)</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>메뉴</th>
+                <th>조도</th>
+                <th>B</th>
+                <th>C</th>
+                <th>S</th>
+                <th>평균 식욕 y</th>
+                <th>n</th>
+              </tr>
+            </thead>
+            <tbody id="dashSummaryBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
+          <div>
+            <div class="eyebrow">Stimuli Manager (3메뉴 × 3조도 = 9장)</div>
+            <h3 style="margin:0;">실험 자극 사진 교체 (직접 촬영한 사진으로 변경 가능)</h3>
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="resetDefaultStimuli()">기본 시연 사진으로 복원</button>
+        </div>
+        <p class="muted" style="font-size:0.84rem; margin-bottom:14px;">
+          각 슬롯의 <strong>사진 교체</strong> 버튼을 눌러 실제 촬영한 음식 사진을 올리면 W3C 상대 휘도(B), 대비(C), 채도(S)가 자동 계산되어 실험 자극으로 즉시 반영됩니다.
+        </p>
+        <div class="stim-grid" id="stimManagerGrid"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <strong>PlateSurvey</strong> · 소규모 예비실험 블라인드 평가 플랫폼 (PlateLab 연구 연계 도구) · 모든 데이터는 브라우저 로컬에 저장됩니다.
+  </footer>
+
+  <script>
+    /* ===================== CONSTANTS & STORAGE ===================== */
+    const STORAGE_KEY = 'platesurvey_responses_v1';
+
+    const QUESTIONS = [
+      { key: 'appetite', label: '1. 이 음식을 얼마나 먹고 싶은가요?', low: '전혀 먹고 싶지 않음', high: '매우 먹고 싶음' },
+      { key: 'freshness', label: '2. 재료가 얼마나 신선해 보이나요?', low: '신선해 보이지 않음', high: '매우 신선해 보임' },
+      { key: 'familiarity', label: '3. 이 음식이 얼마나 익숙하게 느껴지나요?', low: '매우 낯섦', high: '매우 익숙함' },
+      { key: 'naturalness', label: '4. 사진이 얼마나 자연스러워 보이나요?', low: '인위적임', high: '매우 자연스러움' }
+    ];
+
+    const STIM_SPECS = [
+      { id: 'S1', menu: '김치볶음밥', lux: 300, type: 'rice', mult: 0.68, satBoost: 0.90 },
+      { id: 'S2', menu: '김치볶음밥', lux: 600, type: 'rice', mult: 1.00, satBoost: 1.08 },
+      { id: 'S3', menu: '김치볶음밥', lux: 900, type: 'rice', mult: 1.28, satBoost: 0.96 },
+      { id: 'S4', menu: '밀푀유 전골', lux: 300, type: 'nabe', mult: 0.68, satBoost: 0.90 },
+      { id: 'S5', menu: '밀푀유 전골', lux: 600, type: 'nabe', mult: 1.00, satBoost: 1.08 },
+      { id: 'S6', menu: '밀푀유 전골', lux: 900, type: 'nabe', mult: 1.28, satBoost: 0.96 },
+      { id: 'S7', menu: '시저 샐러드', lux: 300, type: 'salad', mult: 0.68, satBoost: 0.90 },
+      { id: 'S8', menu: '시저 샐러드', lux: 600, type: 'salad', mult: 1.00, satBoost: 1.08 },
+      { id: 'S9', menu: '시저 샐러드', lux: 900, type: 'salad', mult: 1.28, satBoost: 0.96 }
+    ];
+
+    const state = {
+      stimuli: [], // { id, menu, lux, dataUrl, B, C, S }
+      hunger: 4,
+      participantId: '',
+      pref: '일반',
+      trialOrder: [],
+      trialIndex: 0,
+      trialStartTime: 0,
+      currentRatings: {},
+      lastSessionTrials: [],
+      allResponses: [] // array of trial objects
+    };
+
+    let debriefChart = null;
+    let dashLuxChart = null;
+
+    /* ===================== PIXEL METRICS (W3C Y & HSV S) ===================== */
+    function srgbToLinear(v) {
+      const c = v / 255;
+      return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    }
+
+    function computeCanvasMetrics(canvas) {
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      const { data, width, height } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const total = width * height;
+      let sumY = 0, sumY2 = 0, sumS = 0;
+      for (let i = 0; i < total; i++) {
+        const idx = i * 4;
+        const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+        const y = 0.2126 * srgbToLinear(r) + 0.7152 * srgbToLinear(g) + 0.0722 * srgbToLinear(b);
+        const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+        const s = mx === 0 ? 0 : (mx - mn) / mx;
+        sumY += y; sumY2 += y * y; sumS += s;
+      }
+      const B = sumY / total;
+      const C = Math.sqrt(Math.max(0, sumY2 / total - B * B));
+      const S = sumS / total;
+      return { B: +B.toFixed(3), C: +C.toFixed(3), S: +S.toFixed(3) };
+    }
+
+    /* ===================== PROCEDURAL STIMULI (3 MENUS x 3 LUX) ===================== */
+    function generateProceduralStimulus(spec) {
+      const c = document.createElement('canvas');
+      c.width = 480; c.height = 360;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+
+      // Neutral matte table background
+      ctx.fillStyle = '#D8D4CA';
+      ctx.fillRect(0, 0, 480, 360);
+
+      let seed = spec.type === 'rice' ? 101 : spec.type === 'nabe' ? 202 : 303;
+      const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+
+      // Plate
+      ctx.beginPath(); ctx.arc(240, 180, 145, 0, Math.PI * 2);
+      ctx.fillStyle = '#F5F4F0'; ctx.fill();
+      ctx.lineWidth = 5; ctx.strokeStyle = '#C9C4B8'; ctx.stroke();
+
+      if (spec.type === 'rice') {
+        for (let i = 0; i < 360; i++) {
+          const a = rand() * Math.PI * 2, d = Math.sqrt(rand()) * 102;
+          ctx.fillStyle = rand() > 0.45 ? '#C4451C' : '#E3692B';
+          ctx.beginPath();
+          ctx.ellipse(240 + Math.cos(a) * d, 180 + Math.sin(a) * d * 0.92, 6, 3.5, rand() * Math.PI, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Fried egg
+        ctx.fillStyle = '#FAF9F5';
+        ctx.beginPath(); ctx.ellipse(240, 178, 56, 46, 0.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#F4B804';
+        ctx.beginPath(); ctx.arc(232, 175, 22, 0, Math.PI * 2); ctx.fill();
+      } else if (spec.type === 'nabe') {
+        ctx.beginPath(); ctx.arc(240, 180, 130, 0, Math.PI * 2);
+        ctx.fillStyle = '#6E6B5D'; ctx.fill();
+        for (let i = 0; i < 12; i++) {
+          const a = (i / 12) * Math.PI * 2;
+          const x = 240 + Math.cos(a) * 84, y = 180 + Math.sin(a) * 84;
+          ctx.beginPath(); ctx.arc(x, y, 24, 0, Math.PI * 2); ctx.fillStyle = '#C9CBA4'; ctx.fill();
+          ctx.beginPath(); ctx.arc(x, y, 18, 0, Math.PI * 2); ctx.fillStyle = '#A64D58'; ctx.fill();
+          ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2); ctx.fillStyle = '#3B7D3E'; ctx.fill();
+        }
+        for (let i = 0; i < 40; i++) {
+          ctx.beginPath();
+          ctx.arc(185 + rand() * 110, 125 + rand() * 110, 4 + rand() * 10, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(248,248,244,0.55)'; ctx.fill();
+        }
+      } else {
+        // Caesar salad
+        for (let i = 0; i < 180; i++) {
+          const a = rand() * Math.PI * 2, d = Math.sqrt(rand()) * 102;
+          ctx.fillStyle = rand() > 0.5 ? '#3E8E41' : '#6BBF59';
+          ctx.beginPath();
+          ctx.ellipse(240 + Math.cos(a) * d, 180 + Math.sin(a) * d, 14, 8, rand() * Math.PI, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Cherry tomatoes & croutons
+        for (let i = 0; i < 12; i++) {
+          const a = rand() * Math.PI * 2, d = Math.sqrt(rand()) * 85;
+          ctx.fillStyle = '#D93829';
+          ctx.beginPath(); ctx.arc(240 + Math.cos(a) * d, 180 + Math.sin(a) * d, 9, 0, Math.PI * 2); ctx.fill();
+        }
+        for (let i = 0; i < 16; i++) {
+          const a = rand() * Math.PI * 2, d = Math.sqrt(rand()) * 85;
+          ctx.fillStyle = '#E0B263';
+          ctx.fillRect(240 + Math.cos(a) * d - 6, 180 + Math.sin(a) * d - 6, 12, 12);
+        }
+      }
+
+      // Apply controlled lighting simulation (300 / 600 / 900 lx)
+      const img = ctx.getImageData(0, 0, 480, 360);
+      const d = img.data;
+      for (let i = 0; i < d.length; i += 4) {
+        let r = d[i], g = d[i + 1], b = d[i + 2];
+        const avg = (r + g + b) / 3;
+        r = avg + (r - avg) * spec.satBoost;
+        g = avg + (g - avg) * spec.satBoost;
+        b = avg + (b - avg) * spec.satBoost;
+        d[i] = Math.min(255, Math.max(0, r * spec.mult));
+        d[i + 1] = Math.min(255, Math.max(0, g * spec.mult));
+        d[i + 2] = Math.min(255, Math.max(0, b * spec.mult));
+      }
+      ctx.putImageData(img, 0, 0);
+
+      const m = computeCanvasMetrics(c);
+      return { id: spec.id, menu: spec.menu, lux: spec.lux, dataUrl: c.toDataURL('image/jpeg', 0.9), ...m };
+    }
+
+    function resetDefaultStimuli() {
+      state.stimuli = STIM_SPECS.map(generateProceduralStimulus);
+      document.getElementById('welcomeTotalCount').textContent = state.stimuli.length;
+      renderStimManager();
+      renderDashboard();
+    }
+
+    /* ===================== STORAGE HELPERS ===================== */
+    function loadResponses() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        state.allResponses = raw ? JSON.parse(raw) : [];
+      } catch { state.allResponses = []; }
+    }
+
+    function saveResponses() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.allResponses)); } catch {}
+    }
+
+    /* ===================== TOP MODE & VIEW ROUTING ===================== */
+    function showView(id) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById('view-' + id).classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function switchTopMode(mode) {
+      document.getElementById('btnModeParticipant').classList.toggle('active', mode === 'participant');
+      document.getElementById('btnModeResearcher').classList.toggle('active', mode === 'researcher');
+      if (mode === 'researcher') {
+        showView('researcher');
+        renderDashboard();
+        renderStimManager();
+      } else {
+        showView('welcome');
+      }
+    }
+
+    /* ===================== PARTICIPANT FLOW ===================== */
+    function initWelcome() {
+      document.getElementById('partId').value = 'P-' + Math.floor(1000 + Math.random() * 9000);
+      const wrap = document.getElementById('hungerBtns');
+      wrap.innerHTML = '';
+      for (let i = 1; i <= 7; i++) {
+        const btn = document.createElement('button');
+        btn.className = 'lbtn' + (i === state.hunger ? ' selected' : '');
+        btn.textContent = i;
+        btn.onclick = () => {
+          state.hunger = i;
+          wrap.querySelectorAll('.lbtn').forEach((b, idx) => b.classList.toggle('selected', idx + 1 === i));
+        };
+        wrap.appendChild(btn);
+      }
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function startExperiment() {
+      state.participantId = document.getElementById('partId').value.trim() || ('P-' + Math.floor(1000 + Math.random() * 9000));
+      state.pref = document.getElementById('partPref').value;
+      state.trialOrder = shuffle(state.stimuli);
+      state.trialIndex = 0;
+      state.lastSessionTrials = [];
+      showView('trial');
+      renderCurrentTrial();
+    }
+
+    function renderCurrentTrial() {
+      const total = state.trialOrder.length;
+      const stim = state.trialOrder[state.trialIndex];
+      state.currentRatings = {};
+      state.trialStartTime = performance.now();
+
+      document.getElementById('trialCounter').textContent = `${state.trialIndex + 1} / ${total}`;
+      document.getElementById('trialProgress').style.width = `${((state.trialIndex + 1) / total) * 100}%`;
+      document.getElementById('trialImage').src = stim.dataUrl;
+      document.getElementById('btnNextTrial').disabled = true;
+      document.getElementById('btnNextTrial').textContent = state.trialIndex === total - 1 ? '평가 완료하기 ✓' : '다음 사진 →';
+      document.getElementById('trialHint').textContent = '4개 항목을 모두 선택하면 다음으로 넘어갑니다.';
+
+      const container = document.getElementById('likertContainer');
+      container.innerHTML = '';
+      QUESTIONS.forEach(q => {
+        const row = document.createElement('div');
+        row.className = 'likert-row';
+        row.innerHTML = `
+          <div class="likert-head">
+            <span class="likert-q">${q.label}</span>
+            <span class="likert-anchors">${q.low} (1) ~ ${q.high} (7)</span>
+          </div>
+          <div class="likert-btns" id="q-${q.key}"></div>
+        `;
+        const btnWrap = row.querySelector(`#q-${q.key}`);
+        for (let v = 1; v <= 7; v++) {
+          const b = document.createElement('button');
+          b.className = 'lbtn';
+          b.textContent = v;
+          b.onclick = () => {
+            state.currentRatings[q.key] = v;
+            btnWrap.querySelectorAll('.lbtn').forEach((el, idx) => el.classList.toggle('selected', idx + 1 === v));
+            checkTrialReady();
+          };
+          btnWrap.appendChild(b);
+        }
+        container.appendChild(row);
+      });
+    }
+
+    function checkTrialReady() {
+      const done = QUESTIONS.every(q => state.currentRatings[q.key] !== undefined);
+      document.getElementById('btnNextTrial').disabled = !done;
+      if (done) document.getElementById('trialHint').textContent = '모든 항목이 선택되었습니다.';
+    }
+
+    function submitTrial() {
+      const stim = state.trialOrder[state.trialIndex];
+      const rt = Math.round(performance.now() - state.trialStartTime);
+      const record = {
+        timestamp: new Date().toISOString(),
+        participantId: state.participantId,
+        hunger: state.hunger,
+        pref: state.pref,
+        trialOrder: state.trialIndex + 1,
+        stimId: stim.id,
+        menu: stim.menu,
+        lux: stim.lux,
+        B: stim.B,
+        C: stim.C,
+        S: stim.S,
+        appetite: state.currentRatings.appetite,
+        freshness: state.currentRatings.freshness,
+        familiarity: state.currentRatings.familiarity,
+        naturalness: state.currentRatings.naturalness,
+        rt_ms: rt
+      };
+      state.lastSessionTrials.push(record);
+      state.allResponses.push(record);
+      saveResponses();
+
+      state.trialIndex++;
+      if (state.trialIndex < state.trialOrder.length) {
+        renderCurrentTrial();
+      } else {
+        showDebrief();
+      }
+    }
+
+    function showDebrief() {
+      showView('complete');
+      const avgByLux = (lux, key) => {
+        const sub = state.lastSessionTrials.filter(r => r.lux === lux);
+        if (!sub.length) return 0;
+        return +(sub.reduce((s, r) => s + r[key], 0) / sub.length).toFixed(2);
+      };
+      const a300 = avgByLux(300, 'appetite');
+      const a600 = avgByLux(600, 'appetite');
+      const a900 = avgByLux(900, 'appetite');
+
+      document.getElementById('debrief300').textContent = a300.toFixed(2);
+      document.getElementById('debrief600').textContent = a600.toFixed(2);
+      document.getElementById('debrief900').textContent = a900.toFixed(2);
+
+      const dataApp = [a300, a600, a900];
+      const dataFresh = [avgByLux(300, 'freshness'), avgByLux(600, 'freshness'), avgByLux(900, 'freshness')];
+      const dataNat = [avgByLux(300, 'naturalness'), avgByLux(600, 'naturalness'), avgByLux(900, 'naturalness')];
+
+      if (debriefChart) debriefChart.destroy();
+      debriefChart = new Chart(document.getElementById('debriefChart'), {
+        type: 'bar',
+        data: {
+          labels: ['300 lx (어두움)', '600 lx (중간)', '900 lx (밝음)'],
+          datasets: [
+            { label: '먹고 싶은 정도', data: dataApp, backgroundColor: '#C84B31', borderRadius: 5 },
+            { label: '신선해 보임', data: dataFresh, backgroundColor: '#059669', borderRadius: 5 },
+            { label: '자연스러움', data: dataNat, backgroundColor: '#2563EB', borderRadius: 5 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 1, max: 7 } } }
+      });
+    }
+
+    function resetForNextParticipant() {
+      initWelcome();
+      showView('welcome');
+    }
+
+    /* ===================== RESEARCHER DASHBOARD ===================== */
+    function renderDashboard() {
+      const rows = state.allResponses;
+      const participants = new Set(rows.map(r => r.participantId)).size;
+      document.getElementById('dashN').textContent = participants;
+      document.getElementById('dashTrials').textContent = rows.length;
+
+      if (rows.length > 0) {
+        const meanApp = rows.reduce((s, r) => s + r.appetite, 0) / rows.length;
+        const meanRT = rows.reduce((s, r) => s + r.rt_ms, 0) / rows.length / 1000;
+        document.getElementById('dashMeanAppetite').textContent = meanApp.toFixed(2);
+        document.getElementById('dashMeanRT').textContent = meanRT.toFixed(1) + 's';
+      } else {
+        document.getElementById('dashMeanAppetite').textContent = '-';
+        document.getElementById('dashMeanRT').textContent = '-';
+      }
+
+      // Lux chart
+      const meanLux = (lux, key) => {
+        const sub = rows.filter(r => r.lux === lux);
+        return sub.length ? +(sub.reduce((s, r) => s + r[key], 0) / sub.length).toFixed(2) : 0;
+      };
+      if (dashLuxChart) dashLuxChart.destroy();
+      dashLuxChart = new Chart(document.getElementById('dashLuxChart'), {
+        type: 'bar',
+        data: {
+          labels: ['300 lx', '600 lx', '900 lx'],
+          datasets: [
+            { label: '먹고 싶은 정도', data: [meanLux(300,'appetite'), meanLux(600,'appetite'), meanLux(900,'appetite')], backgroundColor: '#C84B31', borderRadius: 4 },
+            { label: '신선해 보임', data: [meanLux(300,'freshness'), meanLux(600,'freshness'), meanLux(900,'freshness')], backgroundColor: '#059669', borderRadius: 4 },
+            { label: '익숙함', data: [meanLux(300,'familiarity'), meanLux(600,'familiarity'), meanLux(900,'familiarity')], backgroundColor: '#D97706', borderRadius: 4 },
+            { label: '자연스러움', data: [meanLux(300,'naturalness'), meanLux(600,'naturalness'), meanLux(900,'naturalness')], backgroundColor: '#2563EB', borderRadius: 4 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 0, max: 7 } } }
+      });
+
+      // Summary table by stimulus
+      const tbody = document.getElementById('dashSummaryBody');
+      tbody.innerHTML = state.stimuli.map(st => {
+        const sub = rows.filter(r => r.stimId === st.id);
+        const yMean = sub.length ? (sub.reduce((s, r) => s + r.appetite, 0) / sub.length).toFixed(2) : '-';
+        return `
+          <tr>
+            <td>${st.menu}</td>
+            <td class="mono">${st.lux} lx</td>
+            <td class="mono">${st.B.toFixed(3)}</td>
+            <td class="mono">${st.C.toFixed(3)}</td>
+            <td class="mono">${st.S.toFixed(3)}</td>
+            <td class="mono" style="font-weight:700; color:var(--accent);">${yMean}</td>
+            <td class="mono">${sub.length}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderStimManager() {
+      const grid = document.getElementById('stimManagerGrid');
+      grid.innerHTML = state.stimuli.map((st, idx) => `
+        <div class="stim-item">
+          <img class="stim-thumb" src="${st.dataUrl}" alt="${st.menu} ${st.lux}lx" />
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong style="font-size:0.88rem;">${st.menu}</strong>
+            <span class="badge badge-indigo">${st.lux} lx</span>
+          </div>
+          <div style="font-family:var(--font-mono); font-size:0.74rem; color:var(--text-muted);">
+            B:${st.B.toFixed(3)} · C:${st.C.toFixed(3)} · S:${st.S.toFixed(3)}
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="document.getElementById('stimUpload-${idx}').click()">사진 교체</button>
+          <input type="file" id="stimUpload-${idx}" accept="image/*" hidden onchange="replaceStimulusImage(${idx}, this.files[0])" />
+        </div>
+      `).join('');
+    }
+
+    function replaceStimulusImage(idx, file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement('canvas');
+          const ratio = Math.min(640 / img.width, 480 / img.height, 1);
+          c.width = Math.round(img.width * ratio);
+          c.height = Math.round(img.height * ratio);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          const m = computeCanvasMetrics(c);
+          state.stimuli[idx] = { ...state.stimuli[idx], dataUrl: c.toDataURL('image/jpeg', 0.9), ...m };
+          renderStimManager();
+          renderDashboard();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    /* ===================== CSV EXPORTS ===================== */
+    function downloadCSV(filename, rows) {
+      const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+    }
+
+    function formatRawRows(list) {
+      const header = 'Timestamp,Participant_ID,Hunger,Preference,Trial_Order,Stim_ID,Menu,Lux,B,C,S,Appetite,Freshness,Familiarity,Naturalness,RT_ms';
+      return [header, ...list.map(r =>
+        `${r.timestamp},"${r.participantId}",${r.hunger},"${r.pref}",${r.trialOrder},${r.stimId},"${r.menu}",${r.lux},${r.B},${r.C},${r.S},${r.appetite},${r.freshness},${r.familiarity},${r.naturalness},${r.rt_ms}`
+      )];
+    }
+
+    function exportSingleSessionCSV() {
+      if (!state.lastSessionTrials.length) return alert('내보낼 응답이 없습니다.');
+      downloadCSV(`platesurvey_${state.participantId}.csv`, formatRawRows(state.lastSessionTrials));
+    }
+
+    function exportAllRawCSV() {
+      if (!state.allResponses.length) return alert('수집된 응답이 아직 없습니다.');
+      downloadCSV('platesurvey_all_raw_responses.csv', formatRawRows(state.allResponses));
+    }
+
+    function exportPlateLabSummaryCSV() {
+      const header = 'Menu,Lux,B,C,S,A,Appetite_Y,N_Responses';
+      const lines = state.stimuli.map(st => {
+        const sub = state.allResponses.filter(r => r.stimId === st.id);
+        const yMean = sub.length ? (sub.reduce((s, r) => s + r.appetite, 0) / sub.length).toFixed(3) : '';
+        return `"${st.menu}",${st.lux},${st.B},${st.C},${st.S},1.000,${yMean},${sub.length}`;
+      });
+      downloadCSV('platesurvey_for_platelab_summary.csv', [header, ...lines]);
+    }
+
+    function clearAllResponses() {
+      if (!confirm('저장된 모든 참가자 응답을 초기화할까요?')) return;
+      state.allResponses = [];
+      saveResponses();
+      renderDashboard();
+    }
+
+    /* ===================== INIT ===================== */
+    loadResponses();
+    resetDefaultStimuli();
+    initWelcome();
+  </script>
+</body>
+</html>
